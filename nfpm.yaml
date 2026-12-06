@@ -1,0 +1,49 @@
+# Definição do pacote .deb (e .rpm) via nfpm — https://nfpm.goreleaser.com
+# Variáveis são preenchidas pelo deploy/release.sh por arquitetura:
+#   VERSION  ex.: 1.0.0
+#   NFPM_ARCH  arm7 | arm64 | amd64   (nfpm mapeia arm7 -> armhf no .deb)
+#   BIN      caminho do binário já compilado para esta arquitetura
+name: tvbox-blocker
+arch: ${NFPM_ARCH}
+version: ${VERSION}
+version_schema: none
+section: net
+priority: optional
+maintainer: c1r1l0x <noreply@users.noreply.github.com>
+description: |
+  Servidor DNS sinkhole para LAN doméstica (TV box RK3228A).
+  Bloqueia anúncios e trackers por domínio e por IP/CIDR na resposta DNS.
+homepage: https://github.com/c1r1l0x/tvbox-blocker
+license: MIT
+
+depends:
+  - nftables
+
+contents:
+  - src: ${BIN}
+    dst: /usr/local/bin/tvbox-blocker
+    file_info:
+      mode: 0755
+
+  - src: deploy/armbian/tvbox-blocker.service
+    dst: /etc/systemd/system/tvbox-blocker.service
+  - src: deploy/armbian/tvbox-blocker-update.service
+    dst: /etc/systemd/system/tvbox-blocker-update.service
+  - src: deploy/armbian/tvbox-blocker-update.timer
+    dst: /etc/systemd/system/tvbox-blocker-update.timer
+  - src: deploy/armbian/sysctl.d/99-tvbox-blocker.conf
+    dst: /etc/sysctl.d/99-tvbox-blocker.conf
+
+  # Config de exemplo como referência (não é a config ativa).
+  - src: configs/config.example.yaml
+    dst: /usr/share/doc/tvbox-blocker/config.example.yaml
+
+  # Config ativa: instalada só se não existir; nunca sobrescrita em upgrade.
+  - src: configs/config.example.yaml
+    dst: /etc/tvbox-blocker/config.yaml
+    type: config|noreplace
+
+scripts:
+  postinstall: deploy/package/postinstall.sh
+  preremove: deploy/package/preremove.sh
+  postremove: deploy/package/postremove.sh

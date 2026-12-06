@@ -29,20 +29,30 @@ Passo a passo completo e guiado em [docs/REPLICAR.md](docs/REPLICAR.md). Em resu
 
 RK3228A é **32-bit** (`armv7l`). Use `dist/tvbox-blocker-linux-armv7`.
 
-## Build
+## Instalação
+
+Para a maioria dos casos, use os **pacotes prontos** em
+[Releases](https://github.com/c1r1l0x/tvbox-blocker/releases) (`.deb` ou tarball)
+— sem Go, sem compilar. Passo a passo em [docs/REPLICAR.md](docs/REPLICAR.md) §6.
+
+## Build (do código-fonte)
 
 Na máquina de desenvolvimento:
 
 ```sh
 go test ./...
-sh deploy/crosscompile.sh
+sh deploy/crosscompile.sh         # binários crus em dist/
+make release VERSION=1.0.0        # ou: tarballs + .deb + checksums em dist/ (os .deb exigem nfpm)
 ```
 
-Binários em `dist/`. Copie o tarball para o box e, como root:
+Para instalar a partir da árvore do repositório, copie-a para o box e, como root:
 
 ```sh
 sh deploy/armbian/install.sh
 ```
+
+Releases são publicadas automaticamente (`.github/workflows/release.yml`) ao
+empurrar uma tag `v*`.
 
 Desenvolvimento local (portas altas, sem nft):
 

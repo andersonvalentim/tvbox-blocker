@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -20,9 +21,18 @@ import (
 	"github.com/c1r1l0x/tvbox-blocker/web"
 )
 
+// version is set via -ldflags "-X main.version=..." pelo deploy/release.sh.
+var version = "dev"
+
 func main() {
 	cfgPath := flag.String("config", "/etc/tvbox-blocker/config.yaml", "path to yaml config")
+	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Println("tvbox-blocker", version)
+		return
+	}
 
 	cfg, err := config.Load(*cfgPath)
 	if err != nil {

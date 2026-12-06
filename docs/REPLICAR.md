@@ -162,60 +162,77 @@ Desligue o Wi-Fi (`nmcli radio wifi off`, ou simplesmente não configure `wlan0`
 
 ---
 
-## 6. Compile o binário (na máquina de desenvolvimento)
+## 6. Instale o daemon — caminho rápido (pacote pronto)
 
-O box é lento para compilar; compile no PC e copie o binário. Go cross-compila
-sem dor (sem CGO).
+Esta é a forma recomendada: **não precisa de Go, nem compilar, nem copiar o
+repositório**. Baixe o pacote da arquitetura do seu box na página de
+[Releases](https://github.com/c1r1l0x/tvbox-blocker/releases) e instale.
+
+Confira a arquitetura antes: `uname -m` → `armv7l` (RK3228A) usa `armhf`;
+`aarch64` usa `arm64`.
+
+### Opção A — pacote `.deb` (recomendado; trata upgrades)
+
+No box, como root (ajuste a versão e a arquitetura):
+
+```sh
+ver=1.0.0; arch=armhf   # armhf (RK3228A) | arm64 | amd64
+cd /tmp
+curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
+curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing   # confira o checksum antes de instalar
+apt install -y ./tvbox-blocker_${ver}_${arch}.deb
+```
+
+O `.deb` instala o binário, a config (sem sobrescrever a sua em upgrades), as
+units systemd e o `nftables` como dependência, e já sobe o serviço. Atualizar
+depois é só instalar o `.deb` mais novo.
+
+### Opção B — tarball (sem apt / distro não-Debian)
+
+```sh
+ver=1.0.0; arch=armv7   # armv7 (RK3228A) | arm64 | amd64
+cd /tmp
+curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_linux_${arch}.tar.gz
+curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+tar xzf tvbox-blocker_${ver}_linux_${arch}.tar.gz
+cd tvbox-blocker_${ver}_linux_${arch}
+sudo sh install.sh        # instalador self-contained, não precisa do repositório
+```
+
+Confirme (vale para as duas opções):
+
+```sh
+systemctl status tvbox-blocker --no-pager
+tvbox-blocker -version
+curl -s http://127.0.0.1:8080/api/status
+ps -o rss= -C tvbox-blocker    # RSS em kB; deve ficar bem abaixo de 131072 (128 MB)
+```
+
+---
+
+## 7. Alternativa: compilar do código-fonte (desenvolvedores)
+
+Só se você vai mexer no código ou não quer usar os pacotes prontos. Precisa de
+**Go ≥ 1.27** na máquina de desenvolvimento (o box é lento para compilar).
 
 ```sh
 git clone https://github.com/c1r1l0x/tvbox-blocker
 cd tvbox-blocker
-go test ./...              # confirma que está tudo são
-sh deploy/crosscompile.sh  # gera dist/ para armv7, arm64 e amd64
+go test ./...
+make release VERSION=dev   # gera dist/ com tarballs + .deb (precisa do nfpm p/ os .deb)
+# ou, só os binários crus:
+sh deploy/crosscompile.sh
 ```
 
-Vai sair, em `dist/`:
-
-- `tvbox-blocker-linux-armv7` ← **é este, para o RK3228A** (`uname -m` = `armv7l`)
-- `tvbox-blocker-linux-arm64` (se seu box for aarch64)
-- `tvbox-blocker-linux-amd64` (testes / outro host)
-
-> Dica: confira a arquitetura no box com `uname -m`. `armv7l` → use o `armv7`.
-
----
-
-## 7. Instale o daemon no box
-
-O instalador espera a árvore do projeto (com `dist/` já compilado) presente no
-box. Copie o repositório inteiro e rode o script como root.
-
-Na máquina de desenvolvimento:
+Copie o artefato para o box e instale como na seção 6. Para instalar a partir da
+árvore do repositório (sem gerar pacote), ainda funciona o fluxo antigo:
 
 ```sh
 rsync -a --exclude data ./ root@192.168.1.53:/root/tvbox-blocker/
-```
-
-No box, como root:
-
-```sh
-cd /root/tvbox-blocker
-sh deploy/armbian/install.sh
-```
-
-O `install.sh` detecta a arquitetura e:
-
-- instala o binário em `/usr/local/bin/tvbox-blocker`;
-- cria `/etc/tvbox-blocker/config.yaml` (a partir do exemplo, se ainda não existir);
-- cria `/var/lib/tvbox-blocker/` com `allow.txt`, `block.txt`, `block.cidr`;
-- instala e ativa o serviço systemd e o timer diário de atualização de listas;
-- aplica `net.ipv4.ip_forward = 0` (o box não é roteador).
-
-Confirme:
-
-```sh
-systemctl status tvbox-blocker --no-pager
-curl -s http://127.0.0.1:8080/api/status
-ps -o rss= -C tvbox-blocker    # RSS em kB; deve ficar bem abaixo de 131072 (128 MB)
+# no box, como root:
+cd /root/tvbox-blocker && sh deploy/armbian/install.sh
 ```
 
 ---
@@ -344,19 +361,18 @@ aleatório para não bater todo mundo no mesmo minuto).
 
 ## 14. Atualizar o daemon depois
 
-Na máquina de desenvolvimento, recompile e copie; no box, reinstale:
+Se você instalou pelo **`.deb`**, atualizar é baixar o `.deb` mais novo da nova
+release e instalar por cima — o apt preserva sua config:
 
 ```sh
-# no PC
-git pull && sh deploy/crosscompile.sh
-rsync -a --exclude data ./ root@192.168.1.53:/root/tvbox-blocker/
-# no box
-cd /root/tvbox-blocker && sudo sh deploy/armbian/install.sh
-sudo systemctl restart tvbox-blocker
+ver=1.1.0; arch=armhf
+curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
+sudo apt install -y ./tvbox-blocker_${ver}_${arch}.deb
 ```
 
-O `config.yaml` e o banco em `/var/lib/tvbox-blocker/` são preservados (o
-instalador não sobrescreve config existente).
+Pelo **tarball**, baixe o novo, extraia e rode `sudo sh install.sh` de novo. Em
+qualquer caso o `config.yaml` e o banco em `/var/lib/tvbox-blocker/` são
+preservados (o instalador não sobrescreve config existente).
 
 ---
 
