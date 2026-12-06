@@ -4,6 +4,10 @@ Servidor DNS da LAN para o **MXQ Pro 5G** (Rockchip RK3228A). Bloqueia anúncios
 
 O box entra com IP estático no Ethernet. O DHCP do roteador aponta o DNS para ele.
 
+> **Primeira vez? Siga o [guia de replicação passo a passo](docs/REPLICAR.md)** — do zero ao
+> funcionando: hardware, instalação, roteador e verificação. O restante deste README é a
+> referência técnica (arquitetura, build e API).
+
 ## O que este repositório contém
 
 - Daemon Go único (`tvbox-blocker`): DNS `:53`, API/UI `:8080`
@@ -15,6 +19,8 @@ O box entra com IP estático no Ethernet. O DHCP do roteador aponta o DNS para e
 O que o v1 **não** faz: DPI, VPN, Unbound recursivo, NAT, ser gateway.
 
 ## Hardware e Linux
+
+Passo a passo completo e guiado em [docs/REPLICAR.md](docs/REPLICAR.md). Em resumo:
 
 1. Confirme o SoC: [deploy/armbian/HARDWARE.md](deploy/armbian/HARDWARE.md)
 2. Imagem mínima só para este projeto: [deploy/armbian-image/README.md](deploy/armbian-image/README.md) (`./compile.sh tvbox-blocker`)
