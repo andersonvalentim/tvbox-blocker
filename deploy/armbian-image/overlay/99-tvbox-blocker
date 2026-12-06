@@ -1,0 +1,5 @@
+#!/bin/sh
+echo
+echo "  TVBox Blocker  —  DNS :53   admin http://$(hostname -I 2>/dev/null | awk '{print $1}'):8080/"
+echo "  Este box não é o gateway da casa. DHCP do router: DNS = IP deste Ethernet."
+echo

@@ -1,0 +1,29 @@
+listen:
+  dns: "127.0.0.1:53553"
+  api: "127.0.0.1:8080"
+
+upstreams:
+  - "1.1.1.1:53"
+  - "9.9.9.9:53"
+
+sink_mode: nxdomain
+data_dir: ./data
+
+lists:
+  shrink_guard_pct: 50
+  refresh: 24h
+  domain_feeds: []
+  cidr_feeds: []
+
+firewall:
+  enabled: false
+  table: tvboxblocker
+
+cache:
+  max_entries: 1024
+  min_ttl: 1m
+  max_ttl: 1h
+
+log:
+  max_entries: 200
+  record: blocked

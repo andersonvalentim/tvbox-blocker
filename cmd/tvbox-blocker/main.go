@@ -1,0 +1,135 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/c1r1l0x/tvbox-blocker/internal/api"
+	"github.com/c1r1l0x/tvbox-blocker/internal/config"
+	dnspkg "github.com/c1r1l0x/tvbox-blocker/internal/dns"
+	"github.com/c1r1l0x/tvbox-blocker/internal/filter"
+	"github.com/c1r1l0x/tvbox-blocker/internal/firewall"
+	"github.com/c1r1l0x/tvbox-blocker/internal/lists"
+	"github.com/c1r1l0x/tvbox-blocker/internal/store"
+	"github.com/c1r1l0x/tvbox-blocker/web"
+)
+
+func main() {
+	cfgPath := flag.String("config", "/etc/tvbox-blocker/config.yaml", "path to yaml config")
+	flag.Parse()
+
+	cfg, err := config.Load(*cfgPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
+		log.Fatal(err)
+	}
+
+	st, err := store.Open(cfg.DataDir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer st.Close()
+	if err := seedYAMLFeeds(st, cfg); err != nil {
+		log.Fatal(err)
+	}
+
+	eng := filter.NewEngine(cfg.SinkMode)
+	fw := firewall.New(cfg.Firewall.Enabled, cfg.Firewall.Table)
+	upd := &lists.Updater{Cfg: cfg, Store: st, Engine: eng, Firewall: fw}
+	if _, err := upd.Reload(); err != nil {
+		log.Fatalf("initial list load: %v", err)
+	}
+
+	qlog := dnspkg.NewRingLog(cfg.Log.MaxEntries)
+	dnsSrv := &dnspkg.Server{
+		Listen:    cfg.Listen.DNS,
+		Upstreams: cfg.Upstreams,
+		Engine:    eng,
+		Cache:     dnspkg.NewCache(cfg.Cache.MaxEntries, cfg.Cache.MinTTL.Duration(), cfg.Cache.MaxTTL.Duration()),
+		Logger:    qlog,
+		RecordAll: cfg.Log.Record == "all",
+	}
+
+	apiSrv := &api.Server{
+		Cfg:     cfg,
+		Engine:  eng,
+		Store:   st,
+		Updater: upd,
+		Log:     qlog,
+		Started: time.Now(),
+		Web:     web.FS,
+	}
+	httpSrv := &http.Server{
+		Addr:              cfg.Listen.API,
+		Handler:           apiSrv.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		log.Printf("dns listening on %s", cfg.Listen.DNS)
+		if err := dnsSrv.ListenAndServe(); err != nil {
+			log.Fatalf("dns: %v", err)
+		}
+	}()
+	go func() {
+		log.Printf("api listening on %s", cfg.Listen.API)
+		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("api: %v", err)
+		}
+	}()
+
+	refresh := cfg.Lists.Refresh.Duration()
+	if refresh <= 0 {
+		refresh = 24 * time.Hour
+	}
+	ticker := time.NewTicker(refresh)
+	defer ticker.Stop()
+	go func() {
+		for range ticker.C {
+			if _, err := upd.Reload(); err != nil {
+				log.Printf("scheduled reload: %v", err)
+			}
+		}
+	}()
+
+	sigc := make(chan os.Signal, 1)
+	signal.Notify(sigc, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	for sig := range sigc {
+		if sig == syscall.SIGHUP {
+			if _, err := upd.Reload(); err != nil {
+				log.Printf("sighup reload: %v", err)
+			}
+			continue
+		}
+		break
+	}
+
+	shctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = httpSrv.Shutdown(shctx)
+	_ = dnsSrv.Shutdown(shctx)
+	log.Print("stopped")
+}
+
+func seedYAMLFeeds(st *store.Store, cfg *config.Config) error {
+	var rows []store.FeedRow
+	for _, f := range cfg.Lists.DomainFeeds {
+		rows = append(rows, store.FeedRow{Name: f.Name, URL: f.URL, Format: f.Format, Category: "anúncios"})
+	}
+	for _, f := range cfg.Lists.CIDRFeeds {
+		format := f.Format
+		if format == "" {
+			format = "cidr"
+		}
+		rows = append(rows, store.FeedRow{Name: f.Name, URL: f.URL, Format: format, Category: "malware"})
+	}
+	return st.SeedFeedsIfEmpty(rows)
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily TVBox Blocker list refresh
+
+[Timer]
+OnCalendar=daily
+AccuracySec=1h
+Persistent=true
+RandomizedDelaySec=30m
+
+[Install]
+WantedBy=timers.target

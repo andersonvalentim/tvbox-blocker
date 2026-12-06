@@ -1,0 +1,11 @@
+/bin/
+/data/
+/tvbox-blocker
+*.exe
+*.test
+*.out
+.DS_Store
+vendor/
+*.db
+*.db-journal
+/dist/

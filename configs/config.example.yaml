@@ -1,0 +1,35 @@
+listen:
+  dns: "0.0.0.0:53"
+  api: "0.0.0.0:8080"
+
+upstreams:
+  - "1.1.1.1:53"
+  - "9.9.9.9:53"
+
+# nxdomain | zero
+sink_mode: nxdomain
+
+data_dir: /var/lib/tvbox-blocker
+
+lists:
+  shrink_guard_pct: 50
+  refresh: 24h
+  domain_feeds:
+    - name: stevenblack
+      url: https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+      format: hosts
+  cidr_feeds: []
+
+firewall:
+  enabled: true
+  table: tvboxblocker
+
+cache:
+  max_entries: 8192
+  min_ttl: 1m
+  max_ttl: 6h
+
+log:
+  max_entries: 1000
+  # blocked = só recusas (padrão, barato no A7). all = também encaminhadas.
+  record: blocked

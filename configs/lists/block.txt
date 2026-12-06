@@ -1,0 +1,2 @@
+# regras locais extra (uma por linha). A UI grava no SQLite; este arquivo é opcional.
+ads.example.com

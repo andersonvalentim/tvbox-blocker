@@ -1,0 +1,22 @@
+[Unit]
+Description=TVBox Blocker DNS sinkhole
+Documentation=file:///usr/local/share/tvbox-blocker/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/tvbox-blocker -config /etc/tvbox-blocker/config.yaml
+Restart=on-failure
+RestartSec=3
+MemoryMax=128M
+# Porta 53 + nftables local. Appliance dedicado; não é o gateway da LAN.
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_ADMIN
+NoNewPrivileges=true
+User=root
+Group=root
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

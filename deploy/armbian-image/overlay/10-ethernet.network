@@ -1,0 +1,11 @@
+# Ajusta Address/Gateway à tua LAN antes de apontar o DHCP do router para este box.
+# Nome da NIC: eth0 na maioria dos RK322x; end0 em imagens mais novas.
+[Match]
+Name=eth* end* en*
+
+[Network]
+DHCP=no
+Address=192.168.1.53/24
+Gateway=192.168.1.1
+DNS=1.1.1.1
+IPv6AcceptRA=no

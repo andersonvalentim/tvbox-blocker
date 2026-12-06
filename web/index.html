@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TVBox Blocker</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="screen-login" class="login-wrap">
+    <section class="login-card">
+      <header>
+        <div class="login-title">
+          <h1>TVBox Blocker</h1>
+          <p id="login-health" class="pill" role="status"><span class="dot"></span>online</p>
+        </div>
+        <p id="login-listen" class="mono muted">administração da LAN</p>
+        <p class="hint">Acesso administrativo da rede local.</p>
+      </header>
+      <form id="login-form">
+        <label>
+          usuário
+          <input id="login-user" name="username" type="text" value="admin" autocomplete="username">
+        </label>
+        <label>
+          senha
+          <span class="pass-wrap">
+            <input id="login-pass" name="password" type="password" placeholder="••••••••" autocomplete="current-password">
+            <button id="toggle-pass" type="button" class="ghost icon">mostrar</button>
+          </span>
+        </label>
+        <button type="submit">entrar</button>
+        <p id="login-error" class="error" hidden></p>
+      </form>
+      <footer>
+        <p class="hint">Autenticação local no dispositivo. Sem conta externa. Padrão: admin / admin.</p>
+      </footer>
+    </section>
+  </main>
+
+  <div id="screen-app" hidden>
+    <header class="app-header">
+      <div class="title-row">
+        <div>
+          <h1>TVBox Blocker</h1>
+          <p id="meta" class="mono muted"></p>
+        </div>
+        <div class="header-actions">
+          <p id="health" class="pill" role="status"><span class="dot"></span>a ligar…</p>
+          <button type="button" id="open-account" class="linkish">conta</button>
+          <button type="button" id="logout" class="linkish">sair</button>
+        </div>
+      </div>
+      <p id="metrics" class="metrics mono muted" aria-live="polite"></p>
+    </header>
+
+    <dialog id="account-dialog">
+      <form id="password-form" method="dialog">
+        <h2>Trocar senha</h2>
+        <p class="hint">Altera a senha local do usuário <b id="account-user">admin</b>.</p>
+        <label>
+          senha atual
+          <input name="current" type="password" autocomplete="current-password">
+        </label>
+        <label>
+          senha nova
+          <input name="next" type="password" autocomplete="new-password">
+        </label>
+        <p id="password-error" class="error" hidden></p>
+        <p id="password-ok" class="ok-msg" hidden>senha atualizada</p>
+        <div class="row-actions">
+          <button type="submit">gravar</button>
+          <button type="button" id="close-account" class="ghost">fechar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <nav class="tabs" aria-label="Seções do painel">
+      <div class="tablist" role="tablist">
+        <button type="button" role="tab" id="tab-dashboard" aria-selected="true" data-tab="dashboard">Dashboard</button>
+        <button type="button" role="tab" id="tab-blocked" aria-selected="false" data-tab="blocked">Bloqueados</button>
+        <button type="button" role="tab" id="tab-rules" aria-selected="false" data-tab="rules">Regras</button>
+        <button type="button" role="tab" id="tab-feeds" aria-selected="false" data-tab="feeds">Feeds</button>
+      </div>
+    </nav>
+
+    <section id="view-dashboard" class="view" role="tabpanel" aria-labelledby="tab-dashboard">
+      <div class="stat-grid" aria-label="Resumo operacional">
+        <article>
+          <span class="label">Consultas</span>
+          <div class="stat-row">
+            <b id="stat-queries" class="mono">0</b>
+            <span id="stat-qrate" class="mono muted"></span>
+          </div>
+        </article>
+        <article>
+          <span class="label">Bloqueadas</span>
+          <div class="stat-row">
+            <b id="stat-blocked" class="mono">0</b>
+            <span id="stat-pct" class="mono accent"></span>
+          </div>
+        </article>
+        <article>
+          <span class="label">Domínios em bloqueio</span>
+          <div class="stat-row">
+            <b id="stat-domains" class="mono">0</b>
+            <span id="stat-feeds" class="mono muted"></span>
+          </div>
+        </article>
+        <article>
+          <span class="label">Clientes na LAN</span>
+          <div class="stat-row">
+            <b id="stat-clients" class="mono">0</b>
+            <span class="mono muted">no log</span>
+          </div>
+        </article>
+      </div>
+      <div class="layout">
+        <div>
+          <h2>Consultas bloqueadas</h2>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr><th>hora</th><th>cliente</th><th>domínio</th><th>motivo</th></tr>
+              </thead>
+              <tbody id="dash-log"></tbody>
+            </table>
+          </div>
+        </div>
+        <aside>
+          <h2>Mais bloqueados</h2>
+          <ol id="dash-top" class="top"></ol>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-blocked" class="view layout" role="tabpanel" aria-labelledby="tab-blocked" hidden>
+      <div class="main">
+        <div class="toolbar">
+          <h2>Consultas bloqueadas</h2>
+          <label class="filter">
+            Filtrar
+            <input id="q" type="search" placeholder="domínio ou cliente" autocomplete="off">
+          </label>
+        </div>
+        <div id="empty" class="empty" hidden>
+          <p>Nada bloqueado ainda.</p>
+          <p>Quando um aparelho da casa consultar um domínio ou IP da lista, a linha aparece aqui. O DNS da LAN continua a ser respondido; isto só mostra o que foi recusado.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>hora</th>
+                <th>cliente</th>
+                <th>domínio</th>
+                <th>motivo</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="log"></tbody>
+          </table>
+        </div>
+      </div>
+      <aside>
+        <h2>Mais bloqueados</h2>
+        <ol id="top" class="top"></ol>
+        <p class="hint">Contagem desde o arranque do processo. Não grava em disco.</p>
+      </aside>
+    </section>
+
+    <section id="view-rules" class="view split" role="tabpanel" aria-labelledby="tab-rules" hidden>
+      <article>
+        <h2>Nova regra</h2>
+        <form id="add-form">
+          <fieldset>
+            <legend>tipo</legend>
+            <div class="choice">
+              <label><input type="radio" name="kind" value="block" checked> bloquear domínio</label>
+              <label><input type="radio" name="kind" value="allow"> liberar domínio</label>
+              <label><input type="radio" name="kind" value="cidr"> bloquear CIDR/IP</label>
+            </div>
+          </fieldset>
+          <label>
+            valor
+            <input name="value" placeholder="ads.exemplo.com ou 203.0.113.0/24" autocomplete="off">
+          </label>
+          <p class="hint">Allowlist vence a blocklist. Prefixos privados, loopback e rota default são recusados.</p>
+          <div class="row-actions">
+            <button type="submit">gravar</button>
+            <button type="button" id="reload" class="ghost">atualizar feeds agora</button>
+          </div>
+          <p id="form-error" class="error" hidden></p>
+        </form>
+      </article>
+      <article>
+        <div class="panel-head">
+          <h2>Regras locais</h2>
+          <span id="rules-count" class="mono muted"></span>
+        </div>
+        <div id="rules" class="rules"></div>
+      </article>
+    </section>
+
+    <section id="view-feeds" class="view split" role="tabpanel" aria-labelledby="tab-feeds" hidden>
+      <article>
+        <h2>Incorporar feed de ameaças</h2>
+        <form id="feed-form">
+          <label>
+            nome do feed
+            <input name="name" placeholder="ex.: URLhaus Threat Feed" autocomplete="off">
+          </label>
+          <label>
+            URL da lista
+            <input name="url" type="url" placeholder="https://urlhaus.abuse.ch/downloads/hostfile/" autocomplete="off">
+          </label>
+          <p class="hint">Aceita formato hosts, lista de domínios ou CIDR. Validado antes de entrar em produção.</p>
+          <fieldset>
+            <legend>formato</legend>
+            <div class="choice">
+              <label><input type="radio" name="format" value="hosts" checked> hosts</label>
+              <label><input type="radio" name="format" value="domains"> domains</label>
+              <label><input type="radio" name="format" value="cidr"> cidr</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>categoria</legend>
+            <div class="choice">
+              <label><input type="radio" name="category" value="malware" checked> malware</label>
+              <label><input type="radio" name="category" value="phishing"> phishing</label>
+              <label><input type="radio" name="category" value="anúncios"> anúncios</label>
+            </div>
+          </fieldset>
+          <div class="row-actions">
+            <button type="submit">incorporar feed</button>
+            <button type="button" id="sync-feeds" class="ghost">sincronizar todos</button>
+          </div>
+          <p id="feed-error" class="error" hidden></p>
+        </form>
+      </article>
+      <article>
+        <div class="panel-head">
+          <h2>Feeds incorporados</h2>
+          <span id="feeds-count" class="mono muted"></span>
+        </div>
+        <div id="feeds" class="feeds"></div>
+      </article>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# CIDR/IP públicos apenas. 10/8, 192.168/16, 0.0.0.0/0 são recusados.
+# 203.0.113.0/24
