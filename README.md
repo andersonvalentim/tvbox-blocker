@@ -1,127 +1,123 @@
-# TVBox Blocker
+<div align="center">
 
-Servidor DNS da LAN para o **MXQ Pro 5G** (Rockchip RK3228A). Bloqueia anúncios e trackers por **domínio** e por **IP/CIDR** nas respostas DNS. Não é o roteador da casa.
+# 🛡️ TVBox Blocker
 
-O box entra com IP estático no Ethernet. O DHCP do roteador aponta o DNS para ele.
+**Bloqueador de anúncios e trackers para a rede toda — rodando num TV box barato.**
 
-> **Primeira vez? Siga o [guia de replicação passo a passo](docs/REPLICAR.md)** — do zero ao
-> funcionando: hardware, instalação, roteador e verificação. O restante deste README é a
-> referência técnica (arquitetura, build e API).
+Servidor DNS que recusa anúncios, rastreadores e malware por **domínio** _e_ por **IP/CIDR**,
+feito para um MXQ Pro 5G (Rockchip RK3228A) aposentado. Um binário, &lt;128 MB de RAM.
 
-## O que este repositório contém
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
+![Plataforma](https://img.shields.io/badge/alvo-ARMv7%20%C2%B7%20ARM64%20%C2%B7%20x86--64-444)
+![RAM](https://img.shields.io/badge/RAM-%3C128MB-5B9A7D)
+![DNS](https://img.shields.io/badge/DNS-sinkhole%20LAN-4E7B9E)
 
-- Daemon Go único (`tvbox-blocker`): DNS `:53`, API/UI `:8080`
-- Índice de sufixos de domínio + CIDR, allowlist com prioridade
-- Atualizador de feeds (hosts / domínio / CIDR) com *shrink guard*
-- nftables **local** (tráfego do próprio box). Bloqueio de IP da casa inteira acontece na **reescrita da resposta DNS**
-- Pacote systemd + cross-compile ARMv7
+<img src="docs/screenshot.png" alt="Painel do TVBox Blocker: consultas, bloqueios e ranking" width="860">
 
-O que o v1 **não** faz: DPI, VPN, Unbound recursivo, NAT, ser gateway.
+</div>
 
-## Hardware e Linux
+---
 
-Passo a passo completo e guiado em [docs/REPLICAR.md](docs/REPLICAR.md). Em resumo:
+Transforma um TV box de prateleira num **sinkhole DNS da LAN**: o roteador entrega o IP do box
+como DNS, e ele responde `NXDOMAIN` para o que está nas listas e encaminha o resto para um
+upstream (Cloudflare/Quad9). Diferente dos sinkholes comuns, bloqueia também pelo **IP/CIDR da
+resposta** — útil contra CNAME cloaking e feeds de ameaça. **Não** é o gateway da casa.
 
-1. Confirme o SoC: [deploy/armbian/HARDWARE.md](deploy/armbian/HARDWARE.md)
-2. Imagem mínima só para este projeto: [deploy/armbian-image/README.md](deploy/armbian-image/README.md) (`./compile.sh tvbox-blocker`)
-3. Sem build do kernel: Armbian CLI genérico em [deploy/armbian/INSTALL.md](deploy/armbian/INSTALL.md) + `deploy/armbian/install.sh`
-4. IP estático no cabo; Wi-Fi desligado
+## ✨ Recursos
 
-RK3228A é **32-bit** (`armv7l`). Use `dist/tvbox-blocker-linux-armv7`.
+- 🚫 **Bloqueio por domínio e por IP/CIDR** na resposta DNS, com allowlist tendo prioridade
+- 📡 **Feeds de ameaça** (hosts / domínios / CIDR) com atualização diária e *shrink guard*
+- 🖥️ **Painel web** leve para ver bloqueios, ranking, regras e feeds (porta `:8080`)
+- 🪶 **Pegada mínima**: binário Go único, teto de 128 MB de RAM, sem desktop
+- 🔒 **Local e privado**: autenticação no dispositivo, log só em memória, sem nuvem
+- 📦 **Pacotes prontos** (`.deb`/tarball) e imagem Armbian para o RK3228A
 
-## Instalação
+## 🚀 Instalação rápida
 
-Para a maioria dos casos, use os **pacotes prontos** em
-[Releases](https://github.com/c1r1l0x/tvbox-blocker/releases) (`.deb` ou tarball)
-— sem Go, sem compilar. Passo a passo em [docs/REPLICAR.md](docs/REPLICAR.md) §6.
-
-## Build (do código-fonte)
-
-Na máquina de desenvolvimento:
+No box, com os [pacotes prontos](https://github.com/c1r1l0x/tvbox-blocker/releases) — sem Go, sem compilar:
 
 ```sh
-go test ./...
-sh deploy/crosscompile.sh         # binários crus em dist/
-make release VERSION=1.0.0        # ou: tarballs + .deb + checksums em dist/ (os .deb exigem nfpm)
+ver=1.0.0; arch=armhf   # armhf (RK3228A) · arm64 · amd64
+curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
+sudo apt install -y ./tvbox-blocker_${ver}_${arch}.deb
 ```
 
-Para instalar a partir da árvore do repositório, copie-a para o box e, como root:
+Depois, no DHCP do roteador, aponte o **DNS primário** para o IP do box (secundário vazio) e abra
+`http://IP_DO_BOX:8080` (login padrão **admin / admin** — troque a senha).
 
-```sh
-sh deploy/armbian/install.sh
+➡️ **Do zero ao funcionando** (hardware, Linux, roteador, verificação): **[guia de replicação](docs/REPLICAR.md)**.
+
+## 🧠 Como funciona
+
+```
+                      consulta DNS                encaminha o que não é bloqueado
+  [ TV, celular ]  ───────────────▶  [ TV Box ]  ──────────────────▶  [ 1.1.1.1 / 9.9.9.9 ]
+     da LAN         ◀───────────────  :53 DNS     ◀──────────────────
+                   resposta real ou   :8080 web
+                   NXDOMAIN (bloqueio)
+
+  tráfego HTTP/HTTPS normal segue direto:  [ TV ] ──▶ [ roteador ] ──▶ internet
 ```
 
-Releases são publicadas automaticamente (`.github/workflows/release.yml`) ao
-empurrar uma tag `v*`.
+O box só responde DNS — o tráfego de internet continua indo direto pelo roteador. O que o v1
+**não** faz: DPI, VPN, resolvedor recursivo próprio, NAT, ser gateway.
 
-Desenvolvimento local (portas altas, sem nft):
+<details>
+<summary>⚙️ <b>Configuração</b> (<code>/etc/tvbox-blocker/config.yaml</code>)</summary>
 
-```sh
-mkdir -p data
-go run ./cmd/tvbox-blocker -config configs/config.dev.yaml
-dig @127.0.0.1 -p 53553 example.com
-open http://127.0.0.1:8080
+```yaml
+upstreams: ["1.1.1.1:53", "9.9.9.9:53"]   # para quem encaminhar
+sink_mode: nxdomain                        # nxdomain | zero (0.0.0.0)
+lists:
+  refresh: 24h
+  shrink_guard_pct: 50                      # aborta a troca se a lista encolher demais
+  domain_feeds:
+    - { name: stevenblack, url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts", format: hosts }
+firewall: { enabled: true }                 # nftables local (tráfego do próprio box)
+log: { record: blocked }                    # blocked = só recusas (barato) | all
 ```
 
-## Roteador (DHCP)
+Recarregar sem reiniciar: `systemctl kill -s HUP tvbox-blocker`. Feeds e regras também pela UI.
 
-No DHCP do roteador:
+</details>
 
-- DNS primário = IP estático do box (ex.: `192.168.1.53`)
-- DNS secundário = **vazio**. Um segundo resolvedor (8.8.8.8 etc.) vaza anúncios
-- Não defina o box como gateway / default route
-
-## Checklist DoH / Private DNS
-
-Clientes com DNS-over-HTTPS **não passam** pelo sinkhole.
-
-- Android: Configurações → Rede → DNS privado → **Desligado**
-- iOS: sem perfil DoH; DNS automático via DHCP
-- Firefox / Chrome: desligar “DNS over HTTPS” / “Secure DNS”
-- Se o roteador permitir, redirecione UDP/TCP 53 da LAN para o IP do box
-
-IPv6: o daemon responde AAAA. Se a LAN anunciar outro DNS IPv6, os clientes furam o bloqueio — anuncie só o box, ou desligue DNS IPv6 no roteador.
-
-## Verificação
-
-No box ou em um cliente da LAN:
-
-```sh
-dig @IP_DO_BOX doubleclick.net        # NXDOMAIN (lista StevenBlack)
-dig @IP_DO_BOX example.com            # resposta real
-curl -s http://IP_DO_BOX:8080/api/status
-```
-
-Administração: `http://IP_DO_BOX:8080`. Login padrão **admin / admin** — troque a senha na tela **conta**. Mostra as consultas DNS recusadas (não captura pacotes da LAN — isso saturaria o RK3228A). Log só em memória; por omissão não registra tráfego permitido. Feeds de ameaças (hosts / domains / CIDR) entram pela aba **Feeds**.
-
-Teto de RAM: a unit systemd tem `MemoryMax=128M`. Confira com `ps -o rss= -C tvbox-blocker` (valor em kB).
-
-Queda do box: se o roteador não tiver DNS de fallback, a internet para de resolver nomes. Isso é consciente. Fallback vazaria ads.
-
-## API
-
-A API `/api/*` (exceto `POST /api/login`) exige cookie de sessão.
+<details>
+<summary>🔌 <b>API</b> (<code>/api/*</code>, cookie de sessão; exceto <code>POST /api/login</code>)</summary>
 
 | Método | Caminho | Uso |
 |--------|---------|-----|
-| POST | `/api/login` | `{"username":"admin","password":"admin"}` |
-| POST | `/api/logout` | encerra sessão |
-| GET | `/api/me` | usuário autenticado |
-| POST | `/api/password` | `{"current":"…","next":"…"}` |
-| GET | `/api/status` | uptime, listen, snapshot |
-| GET | `/api/stats` | contadores |
-| GET | `/api/overview?since=` | status + bloqueios novos + top (um request) |
-| GET | `/api/log` | últimas recusas (`?action=all` inclui encaminhadas, se `log.record: all`) |
-| GET | `/api/lists` | regras locais |
-| POST | `/api/lists/allow` | `{"name":"cdn.exemplo.com"}` |
-| POST | `/api/lists/block` | `{"name":"ads.exemplo.com"}` |
-| POST | `/api/lists/cidr` | `{"cidr":"203.0.113.0/24"}` |
-| DELETE | `/api/lists/block?name=` | remove domínio |
-| GET | `/api/feeds` | feeds de ameaças |
-| POST | `/api/feeds` | `{"name","url","format","category"}` — format: hosts \| domains \| cidr |
-| DELETE | `/api/feeds?id=` | remove feed |
-| POST | `/api/reload` | baixa feeds de novo |
+| POST | `/api/login` · `/api/logout` | sessão |
+| POST | `/api/password` | troca de senha |
+| GET | `/api/overview?since=` | status + bloqueios novos + ranking (um request) |
+| GET | `/api/status` · `/api/stats` · `/api/log` | status, contadores, log |
+| GET/POST/DELETE | `/api/lists`, `/api/lists/{allow,block,cidr}` | regras locais |
+| GET/POST/DELETE | `/api/feeds` | feeds de ameaça |
+| POST | `/api/reload` | rebaixa as feeds |
 
-Arquivos em `data_dir`: `allow.txt`, `block.txt`, `block.cidr`, além do SQLite.
+Arquivos em `data_dir`: `allow.txt`, `block.txt`, `block.cidr` + SQLite. `SIGHUP` recarrega listas.
 
-SIGHUP no processo também recarrega as listas.
+</details>
+
+<details>
+<summary>🛠️ <b>Build do código-fonte</b> (Go ≥ 1.27)</summary>
+
+```sh
+go test ./...
+make release VERSION=1.0.0     # tarballs + .deb + checksums em dist/ (os .deb exigem nfpm)
+# desenvolvimento local (portas altas, sem nft):
+go run ./cmd/tvbox-blocker -config configs/config.dev.yaml
+```
+
+Releases são publicadas automaticamente (`.github/workflows/release.yml`) ao empurrar uma tag `v*`.
+
+</details>
+
+## 📚 Documentação
+
+- **[Guia de replicação](docs/REPLICAR.md)** — do zero ao funcionando, passo a passo
+- [Hardware / identificar o SoC](deploy/armbian/HARDWARE.md) · [Instalar o Linux](deploy/armbian/INSTALL.md) · [Imagem Armbian pronta](deploy/armbian-image/README.md)
+- [Análise de segurança e desempenho](ANALISE.md)
+
+## Licença
+
+MIT.
