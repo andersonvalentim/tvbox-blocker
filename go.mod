@@ -1,4 +1,4 @@
-module github.com/c1r1l0x/tvbox-blocker
+module github.com/andersonvalentim/tvbox-blocker
 
 go 1.27.3
 

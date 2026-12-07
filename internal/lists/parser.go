@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/c1r1l0x/tvbox-blocker/internal/filter"
+	"github.com/andersonvalentim/tvbox-blocker/internal/filter"
 )
 
 type Parsed struct {

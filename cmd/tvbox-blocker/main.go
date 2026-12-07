@@ -11,14 +11,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/c1r1l0x/tvbox-blocker/internal/api"
-	"github.com/c1r1l0x/tvbox-blocker/internal/config"
-	dnspkg "github.com/c1r1l0x/tvbox-blocker/internal/dns"
-	"github.com/c1r1l0x/tvbox-blocker/internal/filter"
-	"github.com/c1r1l0x/tvbox-blocker/internal/firewall"
-	"github.com/c1r1l0x/tvbox-blocker/internal/lists"
-	"github.com/c1r1l0x/tvbox-blocker/internal/store"
-	"github.com/c1r1l0x/tvbox-blocker/web"
+	"github.com/andersonvalentim/tvbox-blocker/internal/api"
+	"github.com/andersonvalentim/tvbox-blocker/internal/config"
+	dnspkg "github.com/andersonvalentim/tvbox-blocker/internal/dns"
+	"github.com/andersonvalentim/tvbox-blocker/internal/filter"
+	"github.com/andersonvalentim/tvbox-blocker/internal/firewall"
+	"github.com/andersonvalentim/tvbox-blocker/internal/lists"
+	"github.com/andersonvalentim/tvbox-blocker/internal/store"
+	"github.com/andersonvalentim/tvbox-blocker/web"
 )
 
 // version is set via -ldflags "-X main.version=..." pelo deploy/release.sh.

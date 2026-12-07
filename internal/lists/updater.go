@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/c1r1l0x/tvbox-blocker/internal/config"
-	"github.com/c1r1l0x/tvbox-blocker/internal/filter"
-	"github.com/c1r1l0x/tvbox-blocker/internal/firewall"
-	"github.com/c1r1l0x/tvbox-blocker/internal/store"
+	"github.com/andersonvalentim/tvbox-blocker/internal/config"
+	"github.com/andersonvalentim/tvbox-blocker/internal/filter"
+	"github.com/andersonvalentim/tvbox-blocker/internal/firewall"
+	"github.com/andersonvalentim/tvbox-blocker/internal/store"
 )
 
 type Updater struct {

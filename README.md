@@ -34,11 +34,11 @@ resposta** — útil contra CNAME cloaking e feeds de ameaça. **Não** é o gat
 
 ## 🚀 Instalação rápida
 
-No box, com os [pacotes prontos](https://github.com/c1r1l0x/tvbox-blocker/releases) — sem Go, sem compilar:
+No box, com os [pacotes prontos](https://github.com/andersonvalentim/tvbox-blocker/releases) — sem Go, sem compilar:
 
 ```sh
 ver=1.0.0; arch=armhf   # armhf (RK3228A) · arm64 · amd64
-curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
+curl -fLO https://github.com/andersonvalentim/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
 sudo apt install -y ./tvbox-blocker_${ver}_${arch}.deb
 ```
 

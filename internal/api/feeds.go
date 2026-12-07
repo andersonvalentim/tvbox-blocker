@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/c1r1l0x/tvbox-blocker/internal/store"
+	"github.com/andersonvalentim/tvbox-blocker/internal/store"
 )
 
 type feedBody struct {

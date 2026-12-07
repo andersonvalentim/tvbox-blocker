@@ -166,7 +166,7 @@ Desligue o Wi-Fi (`nmcli radio wifi off`, ou simplesmente não configure `wlan0`
 
 Esta é a forma recomendada: **não precisa de Go, nem compilar, nem copiar o
 repositório**. Baixe o pacote da arquitetura do seu box na página de
-[Releases](https://github.com/c1r1l0x/tvbox-blocker/releases) e instale.
+[Releases](https://github.com/andersonvalentim/tvbox-blocker/releases) e instale.
 
 Confira a arquitetura antes: `uname -m` → `armv7l` (RK3228A) usa `armhf`;
 `aarch64` usa `arm64`.
@@ -178,8 +178,8 @@ No box, como root (ajuste a versão e a arquitetura):
 ```sh
 ver=1.0.0; arch=armhf   # armhf (RK3228A) | arm64 | amd64
 cd /tmp
-curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
-curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/SHA256SUMS
+curl -fLO https://github.com/andersonvalentim/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
+curl -fLO https://github.com/andersonvalentim/tvbox-blocker/releases/download/v${ver}/SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing   # confira o checksum antes de instalar
 apt install -y ./tvbox-blocker_${ver}_${arch}.deb
 ```
@@ -193,8 +193,8 @@ depois é só instalar o `.deb` mais novo.
 ```sh
 ver=1.0.0; arch=armv7   # armv7 (RK3228A) | arm64 | amd64
 cd /tmp
-curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_linux_${arch}.tar.gz
-curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/SHA256SUMS
+curl -fLO https://github.com/andersonvalentim/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_linux_${arch}.tar.gz
+curl -fLO https://github.com/andersonvalentim/tvbox-blocker/releases/download/v${ver}/SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
 tar xzf tvbox-blocker_${ver}_linux_${arch}.tar.gz
 cd tvbox-blocker_${ver}_linux_${arch}
@@ -218,7 +218,7 @@ Só se você vai mexer no código ou não quer usar os pacotes prontos. Precisa 
 **Go ≥ 1.27** na máquina de desenvolvimento (o box é lento para compilar).
 
 ```sh
-git clone https://github.com/c1r1l0x/tvbox-blocker
+git clone https://github.com/andersonvalentim/tvbox-blocker
 cd tvbox-blocker
 go test ./...
 make release VERSION=dev   # gera dist/ com tarballs + .deb (precisa do nfpm p/ os .deb)
@@ -366,7 +366,7 @@ release e instalar por cima — o apt preserva sua config:
 
 ```sh
 ver=1.1.0; arch=armhf
-curl -fLO https://github.com/c1r1l0x/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
+curl -fLO https://github.com/andersonvalentim/tvbox-blocker/releases/download/v${ver}/tvbox-blocker_${ver}_${arch}.deb
 sudo apt install -y ./tvbox-blocker_${ver}_${arch}.deb
 ```
 

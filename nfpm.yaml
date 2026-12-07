@@ -9,11 +9,11 @@ version: ${VERSION}
 version_schema: none
 section: net
 priority: optional
-maintainer: c1r1l0x <noreply@users.noreply.github.com>
+maintainer: andersonvalentim <noreply@users.noreply.github.com>
 description: |
   Servidor DNS sinkhole para LAN doméstica (TV box RK3228A).
   Bloqueia anúncios e trackers por domínio e por IP/CIDR na resposta DNS.
-homepage: https://github.com/c1r1l0x/tvbox-blocker
+homepage: https://github.com/andersonvalentim/tvbox-blocker
 license: MIT
 
 depends:
