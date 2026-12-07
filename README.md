@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🛡️ TVBox Blocker
+<img src="docs/logo.png" alt="TVBox Blocker — sinkhole DNS para a LAN" width="460">
 
 **Bloqueador de anúncios e trackers para a rede toda — rodando num TV box barato.**
 
