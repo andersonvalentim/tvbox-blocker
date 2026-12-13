@@ -84,18 +84,16 @@ Depois:
 
 ## 🧠 Como funciona
 
-```
-                      consulta DNS                encaminha o que não é bloqueado
-  [ TV, celular ]  ───────────────▶  [ TV Box ]  ──────────────────▶  [ 1.1.1.1 / 9.9.9.9 ]
-     da LAN         ◀───────────────  :53 DNS     ◀──────────────────
-                   resposta real ou   :8080 web
-                   NXDOMAIN (bloqueio)
+<a href="docs/arquitetura.drawio.png"><img src="docs/arquitetura.drawio.png" alt="Arquitetura do TVBox-Blocker: os aparelhos da LAN consultam o DNS do box na porta 53. O servidor DNS pergunta ao Filter Engine se o nome está bloqueado, usa o cache em RAM e encaminha o resto a 1.1.1.1 e 9.9.9.9, checando também o CNAME e o IP da resposta. O painel na porta 8080 grava regras e feeds no SQLite. O Updater de listas baixa os feeds, troca os índices do Filter Engine e sincroniza o nftables; um timer diário do systemd manda SIGHUP para recarregar." width="100%"></a>
 
-  tráfego HTTP/HTTPS normal segue direto:  [ TV ] ──▶ [ roteador ] ──▶ internet
-```
+1. Os aparelhos da LAN perguntam ao box (porta 53) o IP de cada site.
+2. Se o nome está numa lista de bloqueio, o box responde `NXDOMAIN` (ou `0.0.0.0`) e o anúncio nem carrega.
+3. Senão, ele usa o cache ou encaminha a `1.1.1.1` / `9.9.9.9`, e ainda bloqueia a resposta se o CNAME ou o IP cair numa regra.
+4. As listas vêm de feeds públicos e das suas regras no painel (porta 8080); são baixadas ao ligar e atualizadas a cada 24 h sem derrubar o DNS.
 
 O box só responde DNS — o tráfego de internet continua indo direto pelo roteador. O que o v1
-**não** faz: DPI, VPN, resolvedor recursivo próprio, NAT, ser gateway.
+**não** faz: DPI, VPN, resolvedor recursivo próprio, NAT, ser gateway. O diagrama é editável:
+abra [`docs/arquitetura.drawio`](docs/arquitetura.drawio) (ou o próprio PNG) no [draw.io](https://app.diagrams.net).
 
 <details>
 <summary>⚙️ <b>Configuração</b> (<code>/etc/tvbox-blocker/config.yaml</code>)</summary>
