@@ -34,6 +34,11 @@ func main() {
 		return
 	}
 
+	// Registrado antes da carga inicial: sem handler, um SIGHUP encerra o processo,
+	// e o systemd trata essa saída como limpa (Restart=on-failure não religa).
+	hup := make(chan os.Signal, 1)
+	signal.Notify(hup, syscall.SIGHUP)
+
 	cfg, err := config.Load(*cfgPath)
 	if err != nil {
 		log.Fatal(err)
@@ -103,24 +108,22 @@ func main() {
 	ticker := time.NewTicker(refresh)
 	defer ticker.Stop()
 	go func() {
-		for range ticker.C {
+		for {
+			reason := "scheduled"
+			select {
+			case <-ticker.C:
+			case <-hup:
+				reason = "sighup"
+			}
 			if _, err := upd.Reload(); err != nil {
-				log.Printf("scheduled reload: %v", err)
+				log.Printf("%s reload: %v", reason, err)
 			}
 		}
 	}()
 
 	sigc := make(chan os.Signal, 1)
-	signal.Notify(sigc, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
-	for sig := range sigc {
-		if sig == syscall.SIGHUP {
-			if _, err := upd.Reload(); err != nil {
-				log.Printf("sighup reload: %v", err)
-			}
-			continue
-		}
-		break
-	}
+	signal.Notify(sigc, syscall.SIGINT, syscall.SIGTERM)
+	<-sigc
 
 	shctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
