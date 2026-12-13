@@ -110,6 +110,12 @@ func (s *Server) handle(w mdns.ResponseWriter, req *mdns.Msg) {
 	}
 
 	if cached := s.Cache.Get(qname, q.Qtype); cached != nil {
+		// As regras podem ter mudado depois que a resposta entrou no cache (um
+		// CIDR ou o domínio de um CNAME): checa de novo antes de entregar. A
+		// entrada fica no cache e volta a valer se a regra for removida.
+		if s.writeIfResponseBlocked(w, req, q, client, cached) {
+			return
+		}
 		cached.Id = req.Id
 		s.Engine.Stats.CacheHits.Add(1)
 		_ = w.WriteMsg(cached)
@@ -127,15 +133,7 @@ func (s *Server) handle(w mdns.ResponseWriter, req *mdns.Msg) {
 		return
 	}
 
-	if blocked, why, detail := s.responseBlocked(upstream); blocked {
-		if why == ActionBlockedIP {
-			s.Engine.Stats.BlockedIP.Add(1)
-		} else {
-			s.Engine.Stats.BlockedDomain.Add(1)
-		}
-		resp := s.sinkhole(req, q)
-		_ = w.WriteMsg(resp)
-		s.log(client, q, why, resp.Rcode, detail)
+	if s.writeIfResponseBlocked(w, req, q, client, upstream) {
 		return
 	}
 
@@ -143,6 +141,24 @@ func (s *Server) handle(w mdns.ResponseWriter, req *mdns.Msg) {
 	s.Cache.Put(qname, q.Qtype, upstream)
 	_ = w.WriteMsg(upstream)
 	s.log(client, q, ActionForwarded, upstream.Rcode, "")
+}
+
+// writeIfResponseBlocked responde com o sinkhole quando a resposta (vinda do
+// upstream ou do cache) cai numa regra de IP/CIDR ou num CNAME bloqueado.
+func (s *Server) writeIfResponseBlocked(w mdns.ResponseWriter, req *mdns.Msg, q mdns.Question, client string, msg *mdns.Msg) bool {
+	blocked, why, detail := s.responseBlocked(msg)
+	if !blocked {
+		return false
+	}
+	if why == ActionBlockedIP {
+		s.Engine.Stats.BlockedIP.Add(1)
+	} else {
+		s.Engine.Stats.BlockedDomain.Add(1)
+	}
+	resp := s.sinkhole(req, q)
+	_ = w.WriteMsg(resp)
+	s.log(client, q, why, resp.Rcode, detail)
+	return true
 }
 
 func (s *Server) responseBlocked(msg *mdns.Msg) (bool, QueryAction, string) {

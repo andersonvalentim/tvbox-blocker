@@ -45,6 +45,41 @@ func TestSinkholeAndForwardAndIPPolicy(t *testing.T) {
 	}
 }
 
+// Uma regra de CIDR criada depois que a resposta entrou no cache tem de valer
+// já na próxima consulta, sem esperar o TTL do cache vencer.
+func TestCachedAnswerHonorsNewIPRule(t *testing.T) {
+	upstreamAddr := startStub(t, map[string]string{
+		"site.example.com.": "198.51.100.20",
+	})
+	eng := filter.NewEngine(filter.SinkNXDomain)
+	srv := &Server{
+		Upstreams: []string{upstreamAddr},
+		Engine:    eng,
+		Cache:     NewCache(32, time.Second, time.Minute),
+		Logger:    NewRingLog(50),
+		Timeout:   2 * time.Second,
+	}
+	listen := startServer(t, srv)
+
+	assertRcode(t, listen, "site.example.com.", mdns.RcodeSuccess)
+	if srv.Cache.Len() != 1 {
+		t.Fatalf("resposta deveria estar no cache, len=%d", srv.Cache.Len())
+	}
+
+	ips := filter.NewIPIndex()
+	p, _ := filter.ParsePrefix("198.51.100.0/24")
+	ips.AddBlock(p)
+	eng.Swap(filter.NewDomainIndex(), ips)
+	assertRcode(t, listen, "site.example.com.", mdns.RcodeNameError)
+
+	// Sem a regra, a resposta guardada volta a valer.
+	eng.Swap(filter.NewDomainIndex(), filter.NewIPIndex())
+	assertRcode(t, listen, "site.example.com.", mdns.RcodeSuccess)
+	if got := eng.Stats.CacheHits.Load(); got != 1 {
+		t.Fatalf("cache hits=%d, want 1", got)
+	}
+}
+
 func startStub(t *testing.T, answers map[string]string) string {
 	t.Helper()
 	mux := mdns.NewServeMux()
