@@ -1,4 +1,4 @@
-.PHONY: test build armv7 dist release run
+.PHONY: test build armv7 dist release run deploy
 
 test:
 	go test ./...
@@ -20,3 +20,9 @@ release:
 
 run:
 	go run ./cmd/tvbox-blocker -config configs/config.dev.yaml
+
+# Compila o código local e instala/atualiza num box pela rede.
+# Uso: make deploy HOST=usuario@IP_DO_BOX
+deploy:
+	@test -n "$(HOST)" || { echo "uso: make deploy HOST=usuario@IP_DO_BOX"; exit 2; }
+	sh deploy/deploy.sh $(HOST)

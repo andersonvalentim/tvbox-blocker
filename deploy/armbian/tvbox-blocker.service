@@ -1,12 +1,15 @@
 [Unit]
 Description=TVBox Blocker DNS sinkhole
-Documentation=file:///usr/local/share/tvbox-blocker/README.md
+Documentation=https://github.com/andersonvalentim/tvbox-blocker
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
 ExecStart=/usr/local/bin/tvbox-blocker -config /etc/tvbox-blocker/config.yaml
+# "systemctl reload tvbox-blocker" rebaixa as listas sem reiniciar (SIGHUP só no
+# processo principal, nunca num `nft` filho).
+ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure
 RestartSec=3
 MemoryMax=128M

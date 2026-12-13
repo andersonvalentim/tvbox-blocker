@@ -11,7 +11,7 @@ section: net
 priority: optional
 maintainer: andersonvalentim <noreply@users.noreply.github.com>
 description: |
-  Servidor DNS sinkhole para LAN doméstica (TV box RK3228A).
+  Servidor DNS sinkhole para LAN doméstica (TV box com Armbian/Debian).
   Bloqueia anúncios e trackers por domínio e por IP/CIDR na resposta DNS.
 homepage: https://github.com/andersonvalentim/tvbox-blocker
 license: MIT
@@ -33,6 +33,10 @@ contents:
     dst: /etc/systemd/system/tvbox-blocker-update.timer
   - src: deploy/armbian/sysctl.d/99-tvbox-blocker.conf
     dst: /etc/sysctl.d/99-tvbox-blocker.conf
+
+  # Funções de porta 53, usadas pelo postinstall/preremove.
+  - src: deploy/common/port53.sh
+    dst: /usr/share/tvbox-blocker/port53.sh
 
   # Config de exemplo como referência (não é a config ativa).
   - src: configs/config.example.yaml
