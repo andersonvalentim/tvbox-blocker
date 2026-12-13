@@ -45,7 +45,7 @@ Login: `root`, senha pedida no primeiro boot. MOTD mostra o URL da admin.
 ```sh
 ip -br addr
 systemctl status tvbox-blocker --no-pager
-curl -s http://127.0.0.1:8080/api/status
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/   # 200 = painel no ar
 dig @127.0.0.1 example.com
 ```
 

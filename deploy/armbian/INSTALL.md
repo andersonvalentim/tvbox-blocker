@@ -1,4 +1,11 @@
-# Fase 0 — Armbian CLI no MXQ Pro 5G (RK322x)
+# Armbian CLI no MXQ Pro 5G — placas Rockchip RK322x
+
+> [!WARNING]
+> Este guia vale **só para placas Rockchip RK322x** (RK3228A/B, RK3229). Confirme
+> a sua placa em [HARDWARE.md](HARDWARE.md) antes de seguir: caixas "MXQ Pro"
+> iguais por fora trazem SoCs diferentes. Para outras placas, procure a imagem
+> certa no [Armbian](https://www.armbian.com/download/) e no
+> [fórum do Armbian](https://forum.armbian.com/).
 
 Objetivo: Linux Debian/Armbian **sem desktop**, Ethernet com IP estático, pronto para o daemon. Teste **sempre** o boot pelo cartão SD antes de apagar o eMMC.
 
@@ -8,7 +15,7 @@ Fontes: [Armbian CSC RK322x](https://forum.armbian.com/topic/34923-csc-armbian-f
 
 - microSD ≥ 8 GB (classe 10)
 - cabo Ethernet no roteador (não use Wi-Fi para o DNS da casa)
-- imagem **Armbian RK322x CLI** (Bookworm ou Trixie), não XFCE
+- imagem **oficial** Armbian RK322x CLI (Bookworm ou Trixie), não XFCE, baixada de [armbian.com/boards/rk322x-box](https://www.armbian.com/boards/rk322x-box) (confira o checksum publicado junto)
 - [Multitool RK322x](https://forum.armbian.com/topic/34923-csc-armbian-for-rk322x-tv-box-boards/) para backup/erase do eMMC
 - gravador: balenaEtcher, `dd` ou Raspberry Pi Imager
 
@@ -49,9 +56,14 @@ O u-boot no eMMC continua a preferir SD/USB. Guarde um SD de recuperação.
 
 Substitua pelo endereço livre da sua LAN. Wi-Fi desligado.
 
-`/etc/netplan/10-ethernet.yaml` (Netplan) ou `/etc/network/interfaces` (ifupdown), conforme a imagem.
+O mais simples é **reservar o IP no DHCP do roteador** pelo MAC do box, sem mexer
+no box (ver o [guia](../../docs/REPLICAR.md#5-passo-3--rede-cabo-e-ip-fixo)). Para
+fixar no próprio box, veja primeiro quem gerencia a rede: `ls /etc/netplan/` e
+`systemctl is-active NetworkManager`. Se for o NetworkManager, use `nmcli` (exemplo
+no guia); o Netplan abaixo é para imagens com **systemd-networkd**. Misturar os
+dois pode deixar o box sem rede.
 
-Exemplo Netplan:
+Exemplo Netplan (`/etc/netplan/10-ethernet.yaml`):
 
 ```yaml
 network:
@@ -83,11 +95,11 @@ Desabilite o Wi-Fi (`nmcli radio wifi off` ou não configure a interface `wlan0`
 
 ```sh
 sudo apt update
-sudo apt install -y nftables ca-certificates curl
-sudo systemctl enable --now nftables
+sudo apt install -y ca-certificates curl
 ```
 
-Não instale ambiente gráfico. Orçamento: o daemon deve ficar **abaixo de 128 MB** RSS; o desktop XFCE sozinho já passa disso.
+O instalador do TVBox Blocker instala o `nftables` sozinho e libera a porta 53 do
+`systemd-resolved`. Não instale ambiente gráfico. Orçamento: o daemon deve ficar **abaixo de 128 MB** RSS; o desktop XFCE sozinho já passa disso.
 
 ## 6. Conferência
 
@@ -99,8 +111,9 @@ ip -br addr show
 ss -lunp | grep -E ':53|:8080' || true
 ```
 
-Se `uname -m` for `armv7l`, use o binário `GOARCH=arm GOARM=7`. Se for `aarch64`, use `arm64`.
+`uname -m` deve dar `armv7l` neste SoC (o instalador escolhe o binário sozinho).
+Se a porta 53 aparecer ocupada pelo `systemd-resolved`, tudo bem: o instalador resolve.
 
-Para uma imagem já com o daemon, sem XFCE e sem Wi‑Fi, usa [../armbian-image/README.md](../armbian-image/README.md) em vez desta instalação genérica.
+Para uma imagem já com o daemon, sem XFCE e sem Wi‑Fi, use [../armbian-image/README.md](../armbian-image/README.md) em vez desta instalação genérica.
 
-Pronto para [README.md](../../README.md) → instalação do `tvbox-blocker`.
+Próximo passo: [instalar o TVBox Blocker](../../docs/REPLICAR.md#6-passo-4--instale-o-tvbox-blocker) (uma linha).
